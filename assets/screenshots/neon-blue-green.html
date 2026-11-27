@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VPN роутера — Неон синий + зелёный</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    padding: 24px;
+    background: #050a0e;
+    color: #e8f4ff;
+  }
+  .container { max-width: 760px; margin: 0 auto; }
+
+  /* ===== HEADER ===== */
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 24px;
+  }
+  .header h1 {
+    font-size: 20px;
+    color: #00d4ff;
+    letter-spacing: 0.5px;
+  }
+  .header .model {
+    font-size: 13px;
+    color: #88ccff;
+    margin-top: 4px;
+  }
+  .btn-logout {
+    padding: 8px 16px;
+    border: 1px solid #00d4ff;
+    border-radius: 8px;
+    background: transparent;
+    color: #00d4ff;
+    font-weight: bold;
+    font-size: 13px;
+    cursor: pointer;
+    transition: 0.2s;
+  }
+  .btn-logout:hover { background: #00d4ff; color: #001a22; }
+
+  /* ===== CARD ===== */
+  .card {
+    background: #0a121a;
+    border: 1px solid #1e3a59;
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 20px;
+    box-shadow: 0 0 20px rgba(0, 212, 255, 0.15);
+  }
+
+  .card-title {
+    font-size: 17px;
+    font-weight: 700;
+    color: #00d4ff;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  /* ===== PROFILE ===== */
+  .profile-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 10px;
+  }
+  .profile-dot {
+    width: 8px; height: 8px; border-radius: 50%; background: #00ff88; box-shadow: 0 0 8px #00ff88;
+  }
+  .profile-text { font-size: 13px; color: #b8d4ee; }
+  .badge-active {
+    margin-left: auto;
+    padding: 4px 12px;
+    border-radius: 6px;
+    background: #00331a;
+    color: #00ff88;
+    font-size: 12px;
+    font-weight: bold;
+    border: 1px solid #00ff88;
+    box-shadow: 0 0 10px rgba(0,255,136,0.3);
+  }
+  .server-line { font-size: 13px; color: #88ccff; margin-top: 6px; }
+
+  /* ===== STATS GRID ===== */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .stat-box {
+    background: #0e1622;
+    border: 1px solid #1e3a59;
+    border-radius: 10px;
+    padding: 14px 12px;
+  }
+  .stat-label {
+    font-size: 11px;
+    color: #6ba3d2;
+    margin-bottom: 6px;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+  .stat-value {
+    font-size: 18px;
+    font-weight: 800;
+    color: #e8f4ff;
+  }
+  .stat-value.ok { color: #00ff88; }
+  .stat-sub { font-size: 11px; color: #6ba3d2; margin-top: 4px; }
+
+  /* ===== ACTIONS ===== */
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
+  .btn {
+    flex: 1 1 130px;
+    padding: 10px 14px;
+    border: 1px solid #00d4ff;
+    border-radius: 8px;
+    background: transparent;
+    color: #00d4ff;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.2s;
+  }
+  .btn:hover { background: #00d4ff; color: #001118; }
+  .btn.primary { background: #00d4ff; color: #001118; border-color: #00d4ff; }
+  .btn.primary:hover { background: #00a8cc; }
+
+  /* ===== TABS ===== */
+  .tabs { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+  .tab {
+    padding: 10px 16px;
+    border: 1px solid #1e3a59;
+    border-radius: 8px;
+    background: #0e1622;
+    color: #88ccff;
+    font-size: 13px;
+    cursor: pointer;
+    transition: 0.2s;
+  }
+  .tab:hover { border-color: #00d4ff; color: #00d4ff; }
+  .tab.active {
+    background: #00d4ff;
+    color: #001118;
+    border-color: #00d4ff;
+    box-shadow: 0 0 12px rgba(0,212,255,0.5);
+  }
+
+  /* ===== BLOCKS ===== */
+  .block-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 11px 14px;
+    border: 1px solid #1e3a59;
+    border-radius: 8px;
+    margin-bottom: 8px;
+    background: #0a121a;
+  }
+  .block-info { display: flex; align-items: center; gap: 10px; }
+  .block-name { font-size: 13px; color: #e8f4ff; font-weight: 600; }
+  .block-desc { font-size: 11px; color: #6ba3d2; margin-top: 2px; }
+  .toggle-switch {
+    position: relative; width: 44px; height: 24px;
+    background: #1e3a59; border-radius: 12px;
+    cursor: pointer; transition: 0.3s;
+    border: none;
+  }
+  .toggle-switch.on { background: #00ff88; }
+  .toggle-switch::after {
+    content: ''; position: absolute; top: 2px; left: 2px;
+    width: 20px; height: 20px; background: #ffffff; border-radius: 50%; transition: 0.3s;
+  }
+  .toggle-switch.on::after { transform: translateX(20px); background: #001118; }
+
+  /* ===== FOOTER ===== */
+  footer { margin-top: 30px; text-align: center; color: #6ba3d2; font-size: 12px; }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: #050a0e; }
+  ::-webkit-scrollbar-thumb { background: #00d4ff; border-radius: 4px; }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="header">
+    <div>
+      <h1>VPN роутера</h1>
+      <div class="model">SNR-CPE-AX2</div>
+    </div>
+    <button class="btn-logout">Выйти</button>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Профиль 6</div>
+    <div class="profile-row">
+      <div class="profile-dot"></div>
+      <span class="profile-text">NAPP · 72 сервера · авто 24</span>
+      <span class="badge-active">VPN активен</span>
+    </div>
+    <div class="server-line">Сервер: de Германия №5 · TCP · закрытён</div>
+
+    <div class="stats-grid">
+      <div class="stat-box">
+        <div class="stat-label">Туннель</div>
+        <div class="stat-value ok">OK</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Устройства</div>
+        <div class="stat-value ok">2 / 4</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Нагрузка CPU</div>
+        <div class="stat-value">1.11</div>
+        <div class="stat-sub">56% от 2 ядер</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Память</div>
+        <div class="stat-value">200 / 226 МБ</div>
+        <div class="stat-sub">свободно 26 МБ · Xray 45 МБ</div>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="btn">Обновить</button>
+      <button class="btn primary">Перезапустить VPN</button>
+      <button class="btn primary">Сбросить на авто</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Роутер</div>
+    <div class="stats-grid">
+      <div class="stat-box">
+        <div class="stat-label">Модель</div>
+        <div class="stat-value">SNR-CPE-AX2</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Прошивка</div>
+        <div class="stat-value">3.6.1-2610161052-c88ef7aa</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">WAN IP</div>
+        <div class="stat-value">188.0.195.6</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Аптайм</div>
+        <div class="stat-value">4 д 4 ч</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">DHCP-клиенты</div>
+        <div class="stat-value">13</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Xray</div>
+        <div class="stat-value">26.11.9</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <div class="tab">Устройства</div>
+    <div class="tab">Серверы</div>
+    <div class="tab">Добавить</div>
+    <div class="tab active">Блок</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Блокировки для всего устройства</div>
+    <div style="font-size: 12px; color: #6ba3d2; margin-bottom: 12px;">
+      Действует на все устройства в сети, включая ПК. Выключите переключатель, чтобы разрешить сервис снова.
+    </div>
+    <div class="block-item">
+      <div class="block-info">
+        <div class="block-name">Minecraft</div>
+        <div class="block-desc">Java и Bedrock · все устройства</div>
+      </div>
+      <button class="toggle-switch on"></button>
+    </div>
+    <div class="block-item">
+      <div class="block-info">
+        <div class="block-name">YouTube</div>
+        <div class="block-desc">все устройства</div>
+      </div>
+      <button class="toggle-switch"></button>
+    </div>
+    <div class="block-item">
+      <div class="block-info">
+        <div class="block-name">TikTok</div>
+        <div class="block-desc">все устройства</div>
+      </div>
+      <button class="toggle-switch"></button>
+    </div>
+    <div class="block-item">
+      <div class="block-info">
+        <div class="block-name">Telegram</div>
+        <div class="block-desc">все устройства</div>
+      </div>
+      <button class="toggle-switch"></button>
+    </div>
+  </div>
+</div>
+
+<footer>
+  VPN роутера — неон синий + зелёный · тестовый макет для скриншотов · https://github.com/Kaveliski/router-vpn-happ
+</footer>
+
+</body>
+</html>
