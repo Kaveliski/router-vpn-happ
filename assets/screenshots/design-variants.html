@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VPN роутера — тест дизайна (вариации)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; padding: 20px; background: #f5f5f5; color: #222; }
+
+  h1 { margin-bottom: 8px; font-size: 22px; }
+  .subtitle { color: #666; font-size: 13px; margin-bottom: 20px; }
+
+  /* ===== THEMES ===== */
+  :root {
+    --bg: #0f172a;
+    --card: #1e293b;
+    --card-hover: #2d3748;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --border: #334155;
+    --accent: #3b82f6;
+    --accent-hover: #2563eb;
+    --success: #10b981;
+    --success-bg: #064e3b;
+    --danger: #ef4444;
+    --warning: #f59e0b;
+    --shadow: 0 4px 12px rgba(0,0,0,0.35);
+  }
+
+  body.theme-dark-original {
+    --bg: #0f172a;
+    --card: #1e293b;
+    --card-hover: #2d3748;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --border: #334155;
+    --accent: #3b82f6;
+    --accent-hover: #2563eb;
+    --success: #10b981;
+    --success-bg: #064e3b;
+    --danger: #ef4444;
+    --warning: #f59e0b;
+    --shadow: 0 4px 12px rgba(0,0,0,0.45);
+    background: var(--bg);
+    color: var(--text);
+  }
+
+  body.theme-neon {
+    --bg: #050505;
+    --card: #111111;
+    --card-hover: #1a1a1a;
+    --text: #00f2ff;
+    --muted: #66f2ff;
+    --border: #00f2ff;
+    --accent: #00f2ff;
+    --accent-hover: #00d4e0;
+    --success: #00ff88;
+    --success-bg: #00331a;
+    --danger: #ff0055;
+    --warning: #ffaa00;
+    --shadow: 0 0 20px rgba(0,242,255,0.35);
+    background: radial-gradient(circle at center, #111 0%, #050505 100%);
+    color: var(--text);
+  }
+
+  body.theme-light {
+    --bg: #f8fafc;
+    --card: #ffffff;
+    --card-hover: #f1f5f9;
+    --text: #1e293b;
+    --muted: #64748b;
+    --border: #cbd5e1;
+    --accent: #2563eb;
+    --accent-hover: #1d4ed8;
+    --success: #059669;
+    --success-bg: #ecfdf5;
+    --danger: #dc2626;
+    --warning: #d97706;
+    --shadow: 0 1px 3px rgba(0,0,0,0.1);
+    background: var(--bg);
+    color: var(--text);
+  }
+
+  body.theme-red {
+    --bg: #1a0505;
+    --card: #2d1b1b;
+    --card-hover: #3d2a2a;
+    --text: #fecaca;
+    --muted: #fca5a5;
+    --border: #7f1d1d;
+    --accent: #ef4444;
+    --accent-hover: #dc2626;
+    --success: #ef4444;
+    --success-bg: #450a0a;
+    --danger: #ef4444;
+    --warning: #fbbf24;
+    --shadow: 0 4px 12px rgba(127,29,29,0.4);
+    background: radial-gradient(circle at center, #2d1b1b 0%, #1a0505 100%);
+    color: var(--text);
+  }
+
+  body { background: var(--bg); }
+
+  /* ===== THEME SWITCHER ===== */
+  .theme-switcher { margin-bottom: 20px; display: flex; gap: 10px; flex-wrap: wrap; }
+  .theme-btn {
+    padding: 8px 16px;
+    border: 2px solid var(--border);
+    background: var(--card);
+    color: var(--text);
+    cursor: pointer;
+    border-radius: 6px;
+    font-size: 13px;
+    transition: all 0.2s;
+  }
+  .theme-btn:hover { border-color: var(--accent); background: var(--accent-hover); color: #fff; }
+  .theme-btn.active { border-color: var(--accent); background: var(--accent); color: #fff; box-shadow: var(--shadow); }
+
+  /* ===== LAYOUT ===== */
+  .container { max-width: 800px; margin: 0 auto; }
+
+  /* ===== HEADER ===== */
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+  }
+  .header h1 { font-size: 20px; color: var(--text); }
+  .header .model { color: var(--muted); font-size: 13px; margin-top: 2px; }
+  .btn-logout {
+    padding: 8px 16px;
+    border: none;
+    border-radius: 8px;
+    background: var(--accent);
+    color: #fff;
+    font-weight: bold;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .btn-logout:hover { background: var(--accent-hover); }
+
+  /* ===== CARD ===== */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 16px;
+    box-shadow: var(--shadow);
+  }
+
+  .card-title {
+    font-size: 16px;
+    font-weight: 600;
+    margin-bottom: 12px;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  /* ===== PROFILE ===== */
+  .profile-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+  .profile-dot {
+    width: 8px; height: 8px; border-radius: 50%; background: var(--success);
+  }
+  .profile-info {
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .profile-badge {
+    margin-left: auto;
+    padding: 4px 10px;
+    border-radius: 6px;
+    background: var(--success-bg);
+    color: var(--success);
+    font-size: 12px;
+    font-weight: bold;
+    border: 1px solid var(--success);
+  }
+  .server-line {
+    font-size: 13px;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+
+  /* ===== STATS GRID ===== */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .stat-box {
+    background: var(--card-hover);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 12px;
+  }
+  .stat-label {
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 6px;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+  }
+  .stat-value {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .stat-value.ok { color: var(--success); }
+  .stat-value.warn { color: var(--warning); }
+  .stat-sub { font-size: 11px; color: var(--muted); margin-top: 3px; }
+
+  /* ===== ACTIONS ===== */
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
+  .btn {
+    flex: 1 1 130px;
+    padding: 10px 14px;
+    border: none;
+    border-radius: 8px;
+    background: var(--card-hover);
+    color: var(--text);
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn:hover { background: var(--accent-hover); color: #fff; }
+  .btn.primary { background: var(--accent); color: #fff; }
+  .btn.primary:hover { background: var(--accent-hover); }
+
+  /* ===== TABS ===== */
+  .tabs { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+  .tab {
+    padding: 10px 16px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--card-hover);
+    color: var(--muted);
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .tab:hover { color: var(--text); border-color: var(--accent); }
+  .tab.active {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+    box-shadow: var(--shadow);
+  }
+
+  /* ===== BLOCKS ===== */
+  .block-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    margin-bottom: 8px;
+    background: var(--bg);
+  }
+  .block-info { display: flex; align-items: center; gap: 10px; }
+  .block-name { font-size: 13px; color: var(--text); font-weight: 500; }
+  .block-desc { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .toggle-switch {
+    position: relative; width: 44px; height: 24px;
+    background: var(--border); border-radius: 12px;
+    cursor: pointer; transition: 0.3s;
+  }
+  .toggle-switch.on { background: var(--success); }
+  .toggle-switch::after {
+    content: ''; position: absolute; top: 2px; left: 2px;
+    width: 20px; height: 20px; background: #fff; border-radius: 50%; transition: 0.3s;
+  }
+  .toggle-switch.on::after { transform: translateX(20px); }
+
+  /* ===== FOOTER ===== */
+  footer { margin-top: 30px; text-align: center; color: var(--muted); font-size: 12px; }
+
+</style>
+</head>
+<body class="theme-dark-original">
+
+<div class="theme-switcher">
+  <button class="theme-btn active" onclick="setTheme('dark-original')">Тёмный (оригинал)</button>
+  <button class="theme-btn" onclick="setTheme('neon')">Неон</button>
+  <button class="theme-btn" onclick="setTheme('light')">Светлый</button>
+  <button class="theme-btn" onclick="setTheme('red')">Красный</button>
+</div>
+
+<div class="container">
+
+  <!-- HEADER -->
+  <div class="header">
+    <div>
+      <h1>VPN роутера</h1>
+      <div class="model">SNR-CPE-AX2</div>
+    </div>
+    <button class="btn-logout">Выйти</button>
+  </div>
+
+  <!-- PROFILE CARD -->
+  <div class="card">
+    <div class="card-title">Профиль 6</div>
+    <div class="profile-row">
+      <div class="profile-dot"></div>
+      <span>NAPP · 72 сервера · авто 24</span>
+      <span class="profile-badge">VPN активен</span>
+    </div>
+    <div class="server-line">Сервер: de Германия №5 · TCP · закрытён</div>
+
+    <div class="stats-grid">
+      <div class="stat-box">
+        <div class="stat-label">Туннель</div>
+        <div class="stat-value ok">OK</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Устройства</div>
+        <div class="stat-value ok">2 / 4</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Нагрузка CPU</div>
+        <div class="stat-value warn">1.11</div>
+        <div class="stat-sub">56% от 2 ядер</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Память</div>
+        <div class="stat-value warn">200 / 226 МБ</div>
+        <div class="stat-sub">свободно 26 МБ · Xray 45 МБ</div>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="btn">Обновить</button>
+      <button class="btn primary">Перезапустить VPN</button>
+      <button class="btn primary">Сбросить на авто</button>
+    </div>
+  </div>
+
+  <!-- ROUTER INFO -->
+  <div class="card">
+    <div class="card-title">Роутер</div>
+    <div class="stats-grid">
+      <div class="stat-box">
+        <div class="stat-label">Модель</div>
+        <div class="stat-value">SNR-CPE-AX2</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Прошивка</div>
+        <div class="stat-value">3.6.1-2610161052-c88ef7aa</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">WAN IP</div>
+        <div class="stat-value">188.0.195.6</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Аптайм</div>
+        <div class="stat-value">4 д 4 ч</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">DHCP-клиенты</div>
+        <div class="stat-value">13</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Xray</div>
+        <div class="stat-value">26.11.9</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TABS -->
+  <div class="tabs">
+    <div class="tab">Устройства</div>
+    <div class="tab">Серверы</div>
+    <div class="tab">Добавить</div>
+    <div class="tab active">Блок</div>
+  </div>
+
+  <!-- BLOCKS -->
+  <div class="card">
+    <div class="card-title">Блокировки для всего устройства</div>
+    <div style="font-size: 12px; color: var(--muted); margin-bottom: 12px;">
+      Действует на все устройства в сети, включая ПК. Выключите переключатель, чтобы разрешить сервис снова.
+    </div>
+    <div class="block-item">
+      <div class="block-info">
+        <div class="block-name">Minecraft</div>
+        <div class="block-desc">Java и Bedrock · все устройства</div>
+      </div>
+      <div class="toggle-switch on"></div>
+    </div>
+    <div class="block-item">
+      <div class="block-info">
+        <div class="block-name">YouTube</div>
+        <div class="block-desc">все устройства</div>
+      </div>
+      <div class="toggle-switch"></div>
+    </div>
+    <div class="block-item">
+      <div class="block-info">
+        <div class="block-name">TikTok</div>
+        <div class="block-desc">все устройства</div>
+      </div>
+      <div class="toggle-switch"></div>
+    </div>
+    <div class="block-item">
+      <div class="block-info">
+        <div class="block-name">Telegram</div>
+        <div class="block-desc">все устройства</div>
+      </div>
+      <div class="toggle-switch"></div>
+    </div>
+  </div>
+
+</div>
+
+<footer>
+  VPN роутера — тестовый макет для скриншотов · https://github.com/Kaveliski/router-vpn-happ
+</footer>
+
+<script>
+  function setTheme(theme) {
+    document.body.className = 'theme-' + theme;
+    document.querySelectorAll('.theme-btn').forEach(b => b.classList.remove('active'));
+    event.target.classList.add('active');
+  }
+</script>
+</body>
+</html>

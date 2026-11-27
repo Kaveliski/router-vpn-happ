@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Router VPN HAPP — Тест дизайна (скриншоты)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; padding: 20px; background: #f5f5f5; color: #222; }
+
+  h1 { margin-bottom: 10px; font-size: 24px; }
+  .subtitle { color: #666; margin-bottom: 30px; font-size: 14px; }
+
+  /* ===== THEMES ===== */
+  :root {
+    --bg: #ffffff;
+    --card-bg: #ffffff;
+    --text: #222222;
+    --muted: #666666;
+    --border: #dddddd;
+    --accent: #0066ff;
+    --accent-hover: #0052cc;
+    --success: #28a745;
+    --danger: #dc3545;
+    --warning: #ffc107;
+    --shadow: 0 2px 8px rgba(0,0,0,0.1);
+  }
+
+  body.theme-neon {
+    --bg: #0a0a0f;
+    --card-bg: #14141e;
+    --text: #e0e0e0;
+    --muted: #888888;
+    --border: #333333;
+    --accent: #00f2ff;
+    --accent-hover: #00d4e0;
+    --success: #00ff88;
+    --danger: #ff0055;
+    --warning: #ffaa00;
+    --shadow: 0 0 15px rgba(0,242,255,0.25);
+    background: radial-gradient(circle at center, #1a1a2e 0%, #0a0a0f 100%);
+    color: var(--text);
+  }
+  body.theme-classic {
+    --bg: #fafafa;
+    --card-bg: #ffffff;
+    --text: #333333;
+    --muted: #777777;
+    --border: #e0e0e0;
+    --accent: #0066ff;
+    --accent-hover: #0052cc;
+    --success: #4caf50;
+    --danger: #f44336;
+    --warning: #ff9800;
+    --shadow: 0 1px 3px rgba(0,0,0,0.12);
+    background: var(--bg);
+    color: var(--text);
+  }
+  body.theme-dark {
+    --bg: #1e1e1e;
+    --card-bg: #2a2a2a;
+    --text: #e0e0e0;
+    --muted: #999999;
+    --border: #444444;
+    --accent: #3b82f6;
+    --accent-hover: #2563eb;
+    --success: #10b981;
+    --danger: #ef4444;
+    --warning: #f59e0b;
+    --shadow: 0 4px 12px rgba(0,0,0,0.5);
+    background: var(--bg);
+    color: var(--text);
+  }
+
+  body { background: var(--bg); }
+
+  /* ===== THEME SWITCHER ===== */
+  .theme-switcher { margin-bottom: 25px; display: flex; gap: 10px; flex-wrap: wrap; }
+  .theme-btn {
+    padding: 10px 20px;
+    border: 2px solid var(--border);
+    background: var(--card-bg);
+    color: var(--text);
+    cursor: pointer;
+    border-radius: 6px;
+    font-size: 14px;
+    transition: all 0.2s;
+  }
+  .theme-btn:hover { border-color: var(--accent); background: var(--accent); color: #000; }
+  .theme-btn.active { border-color: var(--accent); background: var(--accent); color: #000; box-shadow: var(--shadow); }
+
+  /* ===== LAYOUT ===== */
+  .container { max-width: 700px; margin: 0 auto; display: grid; gap: 20px; }
+
+  .card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px;
+    box-shadow: var(--shadow);
+  }
+
+  .card h2 {
+    font-size: 18px;
+    margin-bottom: 15px;
+    color: var(--accent);
+    border-bottom: 2px solid var(--border);
+    padding-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  /* ===== STATUS ROW ===== */
+  .status-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; margin-bottom: 15px; }
+  .stat { text-align: center; }
+  .stat .label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; }
+  .stat .value { font-size: 20px; font-weight: bold; color: var(--text); }
+  .stat .value.ok { color: var(--success); }
+  .stat .value.warn { color: var(--warning); }
+  .stat .value.bad { color: var(--danger); }
+
+  /* ===== BUTTONS ===== */
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 15px; }
+  .btn {
+    flex: 1 1 140px;
+    padding: 12px 16px;
+    border: none;
+    border-radius: 6px;
+    background: var(--accent);
+    color: #000;
+    font-weight: bold;
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn:hover { background: var(--accent-hover); transform: translateY(-1px); box-shadow: var(--shadow); }
+  .btn.secondary { background: var(--border); color: var(--text); }
+  .btn.danger { background: var(--danger); color: #fff; }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  /* ===== SERVER LIST ===== */
+  .server-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    margin-bottom: 10px;
+    background: var(--bg);
+  }
+  .server-item.active { border-color: var(--success); background: rgba(40,167,69,0.08); }
+  .server-tag { font-family: monospace; font-size: 13px; color: var(--accent); font-weight: bold; }
+  .server-name { flex: 1; color: var(--text); }
+  .server-ping { font-size: 13px; color: var(--muted); font-family: monospace; }
+
+  /* ===== DEVICES ===== */
+  .device-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    margin-bottom: 8px;
+    background: var(--bg);
+  }
+  .device-info { display: flex; align-items: center; gap: 10px; }
+  .device-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--success); }
+  .device-dot.off { background: #999; }
+  .toggle-switch {
+    position: relative; width: 44px; height: 24px; background: var(--border); border-radius: 12px;
+    cursor: pointer; transition: 0.3s;
+  }
+  .toggle-switch.on { background: var(--success); }
+  .toggle-switch::after {
+    content: ''; position: absolute; top: 2px; left: 2px; width: 20px; height: 20px;
+    background: #fff; border-radius: 50%; transition: 0.3s;
+  }
+  .toggle-switch.on::after { transform: translateX(20px); }
+
+  /* ===== FOOTER ===== */
+  footer { margin-top: 30px; text-align: center; color: var(--muted); font-size: 12px; border-top: 1px solid var(--border); padding-top: 15px; }
+
+  /* Scrollbar for neon */
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--accent); border-radius: 4px; }
+</style>
+</head>
+<body>
+
+<div class="theme-switcher">
+  <button class="theme-btn active" onclick="setTheme('classic')">Classic</button>
+  <button class="theme-btn" onclick="setTheme('neon')">Neon</button>
+  <button class="theme-btn" onclick="setTheme('dark')">Dark</button>
+</div>
+
+<div class="container">
+
+  <!-- HEADER -->
+  <div class="card">
+    <h2>📶 Router VPN HAPP</h2>
+    <p style="color: var(--muted); font-size: 14px;">Тестовый макет для скриншотов дизайна</p>
+    <div class="actions">
+      <button class="btn">Сбросить на авто</button>
+      <button class="btn secondary">Перезапустить VPN</button>
+      <button class="btn danger">Выключить туннель</button>
+    </div>
+  </div>
+
+  <!-- STATUS -->
+  <div class="card">
+    <h2>📊 Статус</h2>
+    <div class="status-row">
+      <div class="stat">
+        <div class="label">Профиль</div>
+        <div class="value ok">6</div>
+      </div>
+      <div class="stat">
+        <div class="label">Активный сервер</div>
+        <div class="value ok">happ-042</div>
+      </div>
+      <div class="stat">
+        <div class="label">Туннель</div>
+        <div class="value ok">ONLINE</div>
+      </div>
+      <div class="stat">
+        <div class="label">Пинг</div>
+        <div class="value ok">42 мс</div>
+      </div>
+      <div class="stat">
+        <div class="label">Здоровье</div>
+        <div class="value ok">204</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ROUTER INFO -->
+  <div class="card">
+    <h2>🏠 Роутер</h2>
+    <div class="status-row">
+      <div class="stat"><div class="label">Модель</div><div class="value">SNR-CPE-AX2</div></div>
+      <div class="stat"><div class="label">Прошивка</div><div class="value">NAGTECH 3.6.1</div></div>
+      <div class="stat"><div class="label">WAN IP</div><div class="value">188.0.195.6</div></div>
+      <div class="stat"><div class="label">Аптайм</div><div class="value">3 д 14 ч</div></div>
+      <div class="stat"><div class="label">Клиентов</div><div class="value">12</div></div>
+      <div class="stat"><div class="label">Xray</div><div class="value">26.11.9</div></div>
+    </div>
+  </div>
+
+  <!-- SERVERS -->
+  <div class="card">
+    <h2>🖥 Серверы HAPP</h2>
+    <div class="server-item active">
+      <span class="server-tag">happ-042</span>
+      <span class="server-name">🇩🇪 Мост Германия №5</span>
+      <span class="server-ping">42 мс · 2.8 МБ/с · Авто</span>
+    </div>
+    <div class="server-item">
+      <span class="server-tag">happ-017</span>
+      <span class="server-name">🇫🇷 Париж Резерв</span>
+      <span class="server-ping">118 мс · 1.2 МБ/с</span>
+    </div>
+    <div class="server-item">
+      <span class="server-tag">happ-062</span>
+      <span class="server-name">🇸🇬 Сингапур LTE</span>
+      <span class="server-ping">205 мс · 0.9 МБ/с</span>
+    </div>
+    <div class="server-item">
+      <span class="server-tag">happ-006</span>
+      <span class="server-name">🇳𱏱 Амстердам</span>
+      <span class="server-ping">88 мс · 3.1 МБ/с</span>
+    </div>
+  </div>
+
+  <!-- DEVICES -->
+  <div class="card">
+    <h2>📱 Устройства</h2>
+    <div class="device-item">
+      <div class="device-info">
+        <div class="device-dot"></div>
+        <div><div style="font-weight:bold">PS5</div><div style="font-size:12px;color:var(--muted)">192.168.1.185</div></div>
+      </div>
+      <div class="toggle-switch on"></div>
+    </div>
+    <div class="device-item">
+      <div class="device-info">
+        <div class="device-dot"></div>
+        <div><div style="font-weight:bold">iPhone 12</div><div style="font-size:12px;color:var(--muted)">192.168.1.187</div></div>
+      </div>
+      <div class="toggle-switch on"></div>
+    </div>
+    <div class="device-item">
+      <div class="device-info">
+        <div class="device-dot off"></div>
+        <div><div style="font-weight:bold">ПК (DESKTOP)</div><div style="font-size:12px;color:var(--muted)">192.168.1.180 — прямое</div></div>
+      </div>
+      <div class="toggle-switch"></div>
+    </div>
+    <div class="device-item">
+      <div class="device-info">
+        <div class="device-dot off"></div>
+        <div><div style="font-weight:bold">Android TV</div><div style="font-size:12px;color:var(--muted)">192.168.1.242</div></div>
+      </div>
+      <div class="toggle-switch"></div>
+    </div>
+  </div>
+
+  <!-- BLOCKS -->
+  <div class="card">
+    <h2>🚫 Блокировка сервисов</h2>
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <span>Minecraft (TCP 25565, UDP 19132-19133)</span>
+      <div class="toggle-switch on"></div>
+    </div>
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <span>YouTube</span>
+      <div class="toggle-switch"></div>
+    </div>
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <span>TikTok</span>
+      <div class="toggle-switch"></div>
+    </div>
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <span>Telegram</span>
+      <div class="toggle-switch"></div>
+    </div>
+  </div>
+
+</div>
+
+<footer>
+  Router VPN HAPP — тестовый макет для скриншотов · https://github.com/Kaveliski/router-vpn-happ
+</footer>
+
+<script>
+  function setTheme(theme) {
+    document.body.className = 'theme-' + theme;
+    document.querySelectorAll('.theme-btn').forEach(b => b.classList.remove('active'));
+    event.target.classList.add('active');
+  }
+</script>
+</body>
+</html>

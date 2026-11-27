@@ -67,44 +67,17 @@ existing connections.
 
 ## 📸 Screenshots / Скриншоты дизайна
 
-Здесь должны быть скриншоты панели управления роутера (`http://<роутер>/vpn.html`) и примеры дизайна.
+Тестовый макет панели с 4 вариациями оформления (тёмный оригинал, неон, светлый, красный):
 
-Добавь свои фото в папку `assets/screenshots/` и обнови пути ниже:
+- **Открыть макет:** `assets/screenshots/design-variants.html`
+- Переключай темы кнопками вверху страницы и делай скриншоты под каждую тему.
+- Сохрани скриншоты в `assets/screenshots/` и обнови пути в этом README, если хочешь показывать их прямо на GitHub.
 
-### Neon тема / Неон
-
-![Neon дизайн](assets/screenshots/neon-preview.png)
-> Замени на свой скриншот неоновой темы панели.
-
-### Classic тема / Классика
-
-![Classic дизайн](assets/screenshots/classic-preview.png)
-> Замени на свой скриншот классической темы.
-
-### Dark тема / Темная
-
-![Dark дизайн](assets/screenshots/dark-preview.png)
-> Замени на свой скриншот темной темы.
-
-### Мобильная панель / Mobile panel
-
-![Мобильная панель](assets/screenshots/mobile-panel.png)
-> Скриншот панели на телефоне: профиль, активный сервер, статус туннеля.
-
----
-
-### Как добавить свои фото
-
-1. Открой `http://<твой-роутер>/vpn.html` на телефоне или ПК.
-2. Сделай скриншот каждой темы (Neon, Classic, Dark).
-3. Сохрани картинки в папку `assets/screenshots/` с именами:
-   - `neon-preview.png`
-   - `classic-preview.png`
-   - `dark-preview.png`
-   - `mobile-panel.png`
-4. Запушь изменения в репозиторий — картинки отобразятся в README автоматически.
-
-Баннеры для релиза клади в `assets/banners/`.
+Рекомендуемые имена файлов:
+- `neon-preview.png`
+- `classic-preview.png`
+- `dark-preview.png`
+- `mobile-panel.png`
 
 ---
 
