@@ -1,0 +1,231 @@
+#!/bin/sh
+PATH=/usr/sbin:/usr/bin:/sbin:/bin
+export PATH
+CONF=/etc/xray/devices.conf
+JQ=/etc/xray/jq
+PIN_FILE=/etc/xray/panel.pin
+TOKEN_FILE=/tmp/vpn_token
+QS="${QUERY_STRING:-}"
+
+get() {
+  raw=$(echo "$QS" | tr '&' '\n' | sed -n "s/^$1=//p" | head -n 1)
+  urldecode "$raw"
+}
+hdr() {
+  printf 'Content-Type: application/json; charset=utf-8\r\n'
+  printf 'Cache-Control: no-store\r\n'
+  printf '\r\n'
+}
+ok_json() { hdr; printf '{"ok":true}\n'; }
+err_json() { hdr; printf '{"ok":false,"error":"%s"}\n' "$1"; }
+valid_ip() { echo "$1" | grep -Eq '^([0-9]{1,3}\.){3}[0-9]{1,3}$'; }
+normalize_mac() {
+  m=$(printf '%s' "$1" | tr -d ':.-' | tr 'A-F' 'a-f')
+  printf '%s' "$m" | grep -Eq '^[0-9a-f]{12}$' || return 1
+  printf '%s' "$m" | sed 's/../&:/g; s/:$//'
+}
+valid_mac() { normalize_mac "$1" >/dev/null 2>&1; }
+valid_key() { valid_ip "$1" || valid_mac "$1"; }
+urldecode() {
+  printf '%s' "$1" | awk '
+    BEGIN { for (i=1;i<128;i++) c[sprintf("%02x",i)] = sprintf("%c",i) }
+    {
+      gsub(/\+/," ");
+      out="";
+      while (match($0,/%[0-9A-Fa-f][0-9A-Fa-f]/)) {
+        out = out substr($0,1,RSTART-1) c[tolower(substr($0,RSTART+1,2))];
+        $0 = substr($0,RSTART+3);
+      }
+      print out $0;
+    }'
+}
+
+[ -s "$PIN_FILE" ] || {
+  umask 077
+  awk -v s="$(date +%s)" 'BEGIN{srand(s); printf "%06d\n", int(rand()*1000000)}' > "$PIN_FILE"
+}
+
+action=$(get action)
+token=$(get token)
+
+if [ "$action" = "login" ]; then
+  pin=$(get pin)
+  stored=$(cat "$PIN_FILE" 2>/dev/null)
+  if [ -n "$pin" ] && [ "$pin" = "$stored" ]; then
+    tok=$( (date +%s; head -c 64 /dev/urandom) | md5sum | cut -c1-32 )
+    exp=$(( $(date +%s) + 43200 ))
+    umask 077
+    echo "$tok $exp" > "$TOKEN_FILE"
+    hdr
+    $JQ -n --arg t "$tok" --argjson e "$exp" '{ok:true,token:$t,expires:$e}'
+  else
+    sleep 1
+    err_json "auth"
+  fi
+  exit 0
+fi
+
+case "$token" in *[!0-9a-f]*|'') err_json "auth"; exit 0;; esac
+[ "${#token}" -eq 32 ] || { err_json "auth"; exit 0; }
+[ -f "$TOKEN_FILE" ] || { err_json "auth"; exit 0; }
+read -r t exp < "$TOKEN_FILE"
+[ "$token" = "$t" ] || { err_json "auth"; exit 0; }
+[ "$(date +%s)" -lt "$exp" ] || { rm -f "$TOKEN_FILE"; err_json "expired"; exit 0; }
+
+case "$action" in
+  status)
+    p=$(head -n 1 /etc/xray/active_profile 2>/dev/null)
+    case "$p" in 1|2|3|4|5|6) ;; *) p=1;; esac
+    tag=$(sed -n '2p' /etc/xray/active_profile 2>/dev/null)
+    remarks=$($JQ -r --argjson n "$p" '.[] | select(.index==$n) | .remarks' /etc/xray/profiles/manifest.json 2>/dev/null)
+    active_tag=""
+    active_name=""
+    override_tag=""
+    if netstat -ln 2>/dev/null | grep -q '127.0.0.1:8080'; then
+      bi=$(/etc/xray/xray api bi -s 127.0.0.1:8080 auto 2>/dev/null)
+      active_tag=$(printf '%s\n' "$bi" | awk '/Selects:/{f=1;next} f && NF>=2 {print $2; exit}')
+      override_tag=$(printf '%s\n' "$bi" | awk '/Selecting Override:/{f=1;next} /Selects:/{f=0} f && NF>=2 {print $2; exit}')
+    fi
+    override=false
+    [ -n "$override_tag" ] && override=true
+    if [ -n "$active_tag" ] && [ "$p" = "6" ] && [ -f /etc/xray/profiles/profile6.names.json ]; then
+      active_name=$($JQ -r --arg t "$active_tag" '.[$t] // empty' /etc/xray/profiles/profile6.names.json 2>/dev/null)
+    fi
+    model=$(cat /tmp/sysinfo/model 2>/dev/null)
+    [ -n "$model" ] || model=$(uname -m)
+    firmware=$(sed -n "s/^DISTRIB_DESCRIPTION='\(.*\)'/\1/p" /etc/openwrt_release 2>/dev/null | head -n 1)
+    [ -n "$firmware" ] || firmware=$(uname -r)
+    uptime=$(cut -d. -f1 /proc/uptime 2>/dev/null)
+    [ -n "$uptime" ] || uptime=0
+    wan_ip=$(ip route get 1.1.1.1 2>/dev/null | awk '{for(i=1;i<=NF;i++) if($i=="src"){print $(i+1); exit}}')
+    clients=$(wc -l < /tmp/dhcp.leases 2>/dev/null | tr -d ' ')
+    [ -n "$clients" ] || clients=0
+    xray_version=$(/etc/xray/xray version 2>/dev/null | head -n 1 | awk '{print $2}')
+    [ -n "$xray_version" ] || xray_version=unknown
+    state=$(cat /etc/xray/vpn_state 2>/dev/null); [ -n "$state" ] || state=down
+    pid=$(pidof xray 2>/dev/null)
+    tun=down; ip link show tun0 >/dev/null 2>&1 && tun=up
+    code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 4 --interface tun0 https://www.gstatic.com/generate_204 2>/dev/null)
+    health=false; { [ "$code" = "204" ] || [ "$code" = "200" ]; } && health=true
+    load1=$(cut -d' ' -f1 /proc/loadavg 2>/dev/null)
+    load5=$(cut -d' ' -f2 /proc/loadavg 2>/dev/null)
+    load15=$(cut -d' ' -f3 /proc/loadavg 2>/dev/null)
+    cores=$(grep -c '^processor' /proc/cpuinfo 2>/dev/null)
+    [ -n "$cores" ] || cores=1
+    mem_total=$(awk '/^MemTotal:/{print $2}' /proc/meminfo 2>/dev/null)
+    mem_avail=$(awk '/^MemAvailable:/{print $2}' /proc/meminfo 2>/dev/null)
+    [ -n "$mem_avail" ] || mem_avail=$(awk '/^MemFree:/{print $2}' /proc/meminfo 2>/dev/null)
+    xp=$(pidof xray 2>/dev/null | awk '{print $1}')
+    xray_rss=0
+    [ -n "$xp" ] && xray_rss=$(awk '/^VmRSS:/{print $2}' /proc/$xp/status 2>/dev/null)
+    [ -n "$load1" ] || load1=0
+    [ -n "$load5" ] || load5=0
+    [ -n "$load15" ] || load15=0
+    [ -n "$mem_total" ] || mem_total=0
+    [ -n "$mem_avail" ] || mem_avail=0
+    [ -n "$xray_rss" ] || xray_rss=0
+    on=$(awk '!/^#/ && NF>=3 {s=$4; if(s=="")s="on"; if(s=="on")c++} END{print c+0}' "$CONF" 2>/dev/null)
+    total=$(awk '!/^#/ && NF>=3 {c++} END{print c+0}' "$CONF" 2>/dev/null)
+    hdr
+    $JQ -n --argjson profile "$p" --arg tag "$tag" --arg remarks "$remarks" \
+      --arg state "$state" --arg pid "$pid" --arg tun "$tun" --argjson health "$health" \
+      --argjson on "$on" --argjson total "$total" \
+      --argjson load1 "$load1" --argjson load5 "$load5" --argjson load15 "$load15" \
+      --argjson cores "$cores" --argjson mem_total "$mem_total" --argjson mem_avail "$mem_avail" --argjson xray_rss "$xray_rss" \
+      --arg active_tag "$active_tag" --arg active_name "$active_name" --argjson override "$override" \
+      --arg model "$model" --arg firmware "$firmware" --argjson uptime "$uptime" --arg wan_ip "$wan_ip" \
+      --argjson clients "$clients" --arg xray_version "$xray_version" \
+      '{ok:true,profile:$profile,tag:$tag,remarks:$remarks,state:$state,pid:$pid,tun:$tun,health:$health,devices_on:$on,devices_total:$total,load1:$load1,load5:$load5,load15:$load15,cores:$cores,mem_total:$mem_total,mem_avail:$mem_avail,xray_rss:$xray_rss,active_tag:$active_tag,active_name:$active_name,override:$override,model:$model,firmware:$firmware,uptime:$uptime,wan_ip:$wan_ip,clients:$clients,xray_version:$xray_version}'
+    ;;
+  devices)
+    list=$(/etc/xray/devices.sh list 2>/dev/null)
+    hdr
+    printf '%s\n' "$list" | $JQ -R -s '{ok:true,devices:(split("\n") | map(select(length>0) | split("|") | {ip:.[0],mac:.[1],name:.[2],state:.[3],online:(.[4]=="on"),host:.[5],lease_ip:.[6]}))}'
+    ;;
+  detect)
+    list=$(/etc/xray/devices.sh detect 2>/dev/null)
+    hdr
+    printf '%s\n' "$list" | $JQ -R -s '{ok:true,devices:(split("\n") | map(select(length>0) | split("|") | {ip:.[0],mac:.[1],host:.[2]}))}'
+    ;;
+  profiles)
+    active=$(head -n 1 /etc/xray/active_profile 2>/dev/null)
+    case "$active" in 1|2|3|4|5|6) ;; *) active=1;; esac
+    hdr
+    $JQ --argjson a "$active" '{ok:true,active:$a,profiles:map({index,remarks,outbounds:(.outbounds|length),active:(.index==$a)})}' /etc/xray/profiles/manifest.json
+    ;;
+  ping)
+    p=$(get profile)
+    case "$p" in 1|2|3|4|5|6) ;; *) err_json "bad_profile"; exit 0;; esac
+    out=$(/etc/xray/ping_servers.sh "$p" 2>/dev/null)
+    hdr
+    printf '%s\n' "$out" | $JQ -R -s --argjson p "$p" '{ok:true,profile:$p,servers:(split("\n") | map(select(length>0) | split("\t") | {tag:.[0],address:.[1],port:(.[2]|tonumber),network:.[3],ping:(if .[4]=="-" then null else (.[4]|tonumber) end),tcp:(.[5]=="OK")}))}'
+    ;;
+  switch|restart)
+    p=$(get profile)
+    [ "$action" = "restart" ] && p=$(head -n 1 /etc/xray/active_profile 2>/dev/null)
+    case "$p" in 1|2|3|4|5|6) ;; *) err_json "bad_profile"; exit 0;; esac
+    tag=$(get tag)
+    if [ -n "$tag" ]; then
+      case "$tag" in *[!A-Za-z0-9_.-]*) err_json "bad_tag"; exit 0;; esac
+      [ "${#tag}" -le 64 ] || { err_json "bad_tag"; exit 0; }
+      res=$(/etc/xray/switch_profile.sh "$p" "$tag" 2>&1)
+    else
+      res=$(/etc/xray/switch_profile.sh "$p" 2>&1)
+    fi
+    case "$res" in OK*) ok=true;; *) ok=false;; esac
+    hdr
+    $JQ -n --argjson ok "$ok" --arg result "$res" '{ok:$ok,result:$result}'
+    ;;
+  auto)
+    if netstat -ln 2>/dev/null | grep -q '127.0.0.1:8080'; then
+      out=$(/etc/xray/xray api bo -s 127.0.0.1:8080 -b auto -r 2>&1)
+      case "$out" in *failed*|*Failed*|*error*|*Error*) err_json "auto_failed";; *) ok_json;; esac
+    else
+      err_json "no_api"
+    fi
+    ;;
+  toggle)
+    key=$(get key); state=$(get state)
+    if ! valid_ip "$key"; then
+      key=$(normalize_mac "$key") || { err_json "bad_key"; exit 0; }
+    fi
+    case "$state" in on|off) ;; *) err_json "bad_state"; exit 0;; esac
+    res=$(/etc/xray/devices.sh toggle "$key" "$state" 2>&1)
+    [ "$res" = "OK" ] && ok_json || err_json "toggle_failed"
+    ;;
+  add)
+    ip=$(get ip); mac=$(get mac); name=$(get name)
+    valid_ip "$ip" || { err_json "bad_ip"; exit 0; }
+    mac=$(normalize_mac "$mac") || { err_json "bad_mac"; exit 0; }
+    name=$(printf '%s' "$name" | tr -cd 'A-Za-z0-9_.-' | cut -c1-24)
+    res=$(/etc/xray/devices.sh add "$ip" "$mac" "$name" 2>&1)
+    [ "$res" = "OK" ] && ok_json || err_json "add_failed"
+    ;;
+  remove)
+    key=$(get key)
+    if ! valid_ip "$key"; then
+      key=$(normalize_mac "$key") || { err_json "bad_key"; exit 0; }
+    fi
+    res=$(/etc/xray/devices.sh remove "$key" 2>&1)
+    [ "$res" = "OK" ] && ok_json || err_json "remove_failed"
+    ;;
+  blocks)
+    list=$(/etc/xray/block_services.sh status 2>/dev/null)
+    hdr
+    printf '%s\n' "$list" | $JQ -R -s '{ok:true,blocks:(split("\n") | map(select(length>0) | split("|") | {service:.[0],state:.[1]}))}'
+    ;;
+  block_set)
+    svc=$(get service); state=$(get state)
+    case "$svc" in minecraft|youtube|tiktok|instagram|telegram) ;; *) err_json "bad_service"; exit 0;; esac
+    case "$state" in on|off) ;; *) err_json "bad_state"; exit 0;; esac
+    res=$(/etc/xray/block_services.sh set "$svc" "$state" 2>&1)
+    case "$res" in OK*) ok_json;; *) err_json "block_failed";; esac
+    ;;
+  logout)
+    rm -f "$TOKEN_FILE"
+    ok_json
+    ;;
+  *)
+    err_json "bad_action"
+    ;;
+esac

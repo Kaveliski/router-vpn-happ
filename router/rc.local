@@ -1,0 +1,15 @@
+# Put your custom commands here that should be executed once
+# the system init finished. By default this file does nothing.
+
+# Service blocks work independently of VPN state.
+[ -x /etc/xray/block_services.sh ] && /etc/xray/block_services.sh ensure
+
+# Xray TUN + watchdog. PC is always direct unless added to devices.conf.
+if [ ! -f /etc/xray/disabled ]; then
+  rm -f /etc/xray/watchdog.pid
+  start-stop-daemon -S -b -x /etc/xray/xray -- -c /etc/xray/config.json
+  start-stop-daemon -S -b -m -p /etc/xray/watchdog.pid -x /etc/xray/watchdog.sh
+  [ -x /etc/xray/speed_guard.sh ] && start-stop-daemon -S -b -m -p /etc/xray/speed_guard.pid -x /etc/xray/speed_guard.sh
+fi
+
+exit 0

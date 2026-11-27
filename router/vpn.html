@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1220">
+<title>VPN роутера</title>
+<style>
+:root{
+  --bg:#0b1220; --card:#141d31; --card2:#1b2740; --line:#26344f;
+  --text:#e8eefc; --muted:#8fa0bf; --accent:#4da3ff; --ok:#35d07f; --bad:#ff5d6c; --warn:#ffb84d;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
+body{min-height:100vh;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.hidden{display:none!important}
+.wrap{max-width:760px;margin:0 auto;padding:16px}
+h1{font-size:20px;margin:0}
+h2{font-size:16px;margin:0 0 10px}
+h3{font-size:14px;margin:16px 0 8px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.muted{color:var(--muted)}
+.small{font-size:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+.row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.grow{flex:1;min-width:0}
+.name{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--bad);flex:0 0 auto}
+.dot.on{background:var(--ok);box-shadow:0 0 8px rgba(53,208,127,.7)}
+.badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;background:var(--card2);color:var(--muted);border:1px solid var(--line)}
+.badge.ok{color:var(--ok);border-color:rgba(53,208,127,.4);background:rgba(53,208,127,.1)}
+.badge.bad{color:var(--bad);border-color:rgba(255,93,108,.4);background:rgba(255,93,108,.1)}
+.badge.warn{color:var(--warn);border-color:rgba(255,184,77,.4);background:rgba(255,184,77,.1)}
+button{font:inherit;border:1px solid var(--line);background:var(--card2);color:var(--text);border-radius:12px;padding:9px 12px;cursor:pointer}
+button:active{transform:scale(.98)}
+button.primary{background:var(--accent);border-color:var(--accent);color:#04101f;font-weight:700}
+button.danger{color:var(--bad);border-color:rgba(255,93,108,.35);background:rgba(255,93,108,.08)}
+button:disabled{opacity:.5;cursor:default}
+input{font:inherit;width:100%;background:#0e1728;border:1px solid var(--line);color:var(--text);border-radius:12px;padding:12px;outline:none}
+input:focus{border-color:var(--accent)}
+label{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px}
+.tabs{display:flex;gap:8px;margin:12px 0}
+.tabs button{flex:1;padding:10px 6px;font-size:13px}
+.tabs button.active{background:var(--accent);color:#04101f;border-color:var(--accent);font-weight:700}
+.switch{position:relative;width:48px;height:28px;flex:0 0 auto}
+.switch input{opacity:0;width:0;height:0}
+.slider{position:absolute;inset:0;background:#2a3852;border-radius:999px;transition:.2s}
+.slider:before{content:"";position:absolute;width:22px;height:22px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s}
+.switch input:checked + .slider{background:var(--ok)}
+.switch input:checked + .slider:before{transform:translateX(20px)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:10px}
+.stat .v{font-size:18px;font-weight:700;margin-top:2px}
+.stat .k{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#22314d;border:1px solid var(--line);padding:10px 14px;border-radius:12px;max-width:90vw;z-index:20;box-shadow:0 10px 30px rgba(0,0,0,.4);font-size:14px}
+.login{max-width:380px;margin:12vh auto 0}
+.login .card{padding:20px}
+.pin{font-size:26px;letter-spacing:8px;text-align:center}
+.hint{font-size:12px;color:var(--muted);line-height:1.45;margin-top:10px}
+.pingrow{display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px}
+.pingrow:last-child{border-bottom:0}
+.pingrow .grow{display:flex;flex-direction:column;gap:1px}
+.ping{font-weight:700;min-width:64px;text-align:right}
+.ping.good{color:var(--ok)}
+.ping.mid{color:var(--warn)}
+.ping.bad{color:var(--bad)}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.sep{height:1px;background:var(--line);margin:12px 0}
+</style>
+</head>
+<body>
+<div id="login" class="wrap login">
+  <div class="card">
+    <h1>VPN роутера</h1>
+    <p class="muted small">Введите PIN панели. Он хранится в приложении «VPN-устройства» на ПК.</p>
+    <label for="pin">PIN</label>
+    <input id="pin" class="pin" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="••••••">
+    <div class="actions"><button class="primary" style="flex:1" onclick="doLogin()">Войти</button></div>
+    <div id="loginErr" class="hint" style="color:var(--bad)"></div>
+  </div>
+</div>
+
+<div id="app" class="wrap hidden">
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin:6px 0 12px">
+    <div><h1>VPN роутера</h1><div class="muted small" id="subtitle">SNR-CPE-AX2</div></div>
+    <button onclick="logout()">Выйти</button>
+  </div>
+
+  <div class="card">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+      <div class="dot" id="stDot"></div>
+      <div class="grow"><div class="name" id="stProfile">Профиль</div><div class="mono" id="stRemarks"></div><div class="mono" id="stTag"></div></div>
+      <span class="badge" id="stBadge">—</span>
+    </div>
+    <div class="grid">
+      <div class="stat"><div class="k">Туннель</div><div class="v" id="stTun">—</div></div>
+      <div class="stat"><div class="k">Устройства</div><div class="v" id="stDev">—</div></div>
+    </div>
+    <div class="grid" style="margin-top:10px">
+      <div class="stat"><div class="k">Нагрузка CPU</div><div class="v" id="stLoad">—</div><div class="small muted" id="stLoadSub"></div></div>
+      <div class="stat"><div class="k">Память</div><div class="v" id="stMem">—</div><div class="small muted" id="stMemSub"></div></div>
+    </div>
+    <div class="actions"><button style="flex:1" onclick="loadStatus();loadDevices()">Обновить</button><button onclick="restartVpn()">Перезапустить VPN</button><button id="btnAuto" class="hidden" onclick="resetAuto()">Сбросить на авто</button></div>
+  </div>
+
+  <div class="card">
+    <h2>Роутер</h2>
+    <div class="grid">
+      <div class="stat"><div class="k">Модель</div><div class="v" id="rtModel">—</div></div>
+      <div class="stat"><div class="k">Прошивка</div><div class="v" id="rtFw" style="font-size:14px">—</div></div>
+    </div>
+    <div class="grid" style="margin-top:10px">
+      <div class="stat"><div class="k">WAN IP</div><div class="v mono" id="rtWan" style="font-size:14px">—</div></div>
+      <div class="stat"><div class="k">Аптайм</div><div class="v" id="rtUp">—</div></div>
+    </div>
+    <div class="grid" style="margin-top:10px">
+      <div class="stat"><div class="k">DHCP-клиенты</div><div class="v" id="rtClients">—</div></div>
+      <div class="stat"><div class="k">Xray</div><div class="v" id="rtXray">—</div></div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button id="tabBtn-devices" class="active" onclick="showTab('devices')">Устройства</button>
+    <button id="tabBtn-servers" onclick="showTab('servers')">Серверы</button>
+    <button id="tabBtn-add" onclick="showTab('add')">Добавить</button>
+    <button id="tabBtn-blocks" onclick="showTab('blocks')">Блок</button>
+  </div>
+
+  <section id="tab-devices">
+    <div class="card">
+      <h2>Подключённые к VPN</h2>
+      <div id="devList" class="muted small">Загрузка…</div>
+    </div>
+    <div class="card">
+      <div style="display:flex;align-items:center;justify-content:space-between">
+        <h2 style="margin:0">Найдены в сети</h2>
+        <button onclick="loadDetect()">Обновить</button>
+      </div>
+      <div class="hint">Устройства из DHCP-аренды, которых нет в списке VPN.</div>
+      <div id="detList" class="muted small" style="margin-top:8px">Загрузка…</div>
+    </div>
+  </section>
+
+  <section id="tab-servers" class="hidden">
+    <div class="card">
+      <h2>Профили VPN</h2>
+      <div class="hint">Чтобы сменить сервер внутри профиля: нажми «Пинг», затем «Выбрать» у нужного сервера. Кнопка «Сбросить на авто» возвращает автовыбор.</div>
+      <div id="profList" class="muted small" style="margin-top:8px">Загрузка…</div>
+    </div>
+    <div class="card" id="pingCard" style="display:none">
+      <div style="display:flex;align-items:center;justify-content:space-between">
+        <h2 style="margin:0" id="pingTitle">Пинг серверов</h2>
+        <button onclick="document.getElementById('pingCard').style.display='none'">Закрыть</button>
+      </div>
+      <div id="pingList" style="margin-top:8px"></div>
+    </div>
+  </section>
+
+  <section id="tab-blocks" class="hidden">
+    <div class="card">
+      <h2>Блокировки для всех устройств</h2>
+      <div class="hint">Действует на все устройства в сети, включая ПК. Выключите переключатель, чтобы разрешить сервис снова.</div>
+      <div id="blockList" class="muted small" style="margin-top:8px">Загрузка…</div>
+    </div>
+    <div class="card">
+      <h2>Что блокируется</h2>
+      <div class="hint">
+        • Minecraft: Java (TCP 25565) и Bedrock (UDP 19132–19133), плюс домены Mojang.<br>
+        • Остальные сервисы: по доменам. Если приложение использует свой VPN или DoH, блокировка может обходиться.<br>
+        • Одиночная игра и LAN-игра внутри квартиры не блокируются.
+      </div>
+    </div>
+  </section>
+
+  <section id="tab-add" class="hidden">
+    <div class="card">
+      <h2>Добавить вручную</h2>
+      <label>IP-адрес</label><input id="addIp" placeholder="192.168.1.50" inputmode="decimal">
+      <label>MAC-адрес</label><input id="addMac" placeholder="AA:BB:CC:DD:EE:FF" autocapitalize="characters">
+      <label>Имя (необязательно)</label><input id="addName" placeholder="Телефон" maxlength="24">
+      <div class="actions"><button class="primary" style="flex:1" onclick="addManual()">Добавить</button></div>
+      <div class="hint">MAC можно вводить с двоеточиями, дефисами, точками или 12 hex-цифр. После добавления устройство сразу пойдёт через VPN. Для iPhone включите «Частный адрес Wi-Fi» → «Фиксированный», чтобы адрес не менялся.</div>
+    </div>
+    <div class="card">
+      <h2>Подсказки</h2>
+      <div class="hint">
+        • PS5 и iPhone должны быть в списке и включены.<br>
+        • ПК и остальные устройства идут напрямую, если их нет в списке.<br>
+        • Если туннель упал, через 15 секунд устройства автоматически вернутся в прямой интернет.<br>
+        • Смена профиля занимает 5–15 секунд.
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+const API = '/cgi-bin/vpn-api';
+let token = localStorage.getItem('vpn_token') || '';
+let busy = false;
+let currentProfile = null;
+const BLOCK_META = {
+  minecraft: {name:'Minecraft', desc:'Java и Bedrock · все устройства'},
+  youtube: {name:'YouTube', desc:'Сайт и приложение'},
+  tiktok: {name:'TikTok', desc:'Сайт и приложение'},
+  instagram: {name:'Instagram', desc:'Сайт и приложение'},
+  telegram: {name:'Telegram', desc:'Сайт и приложение'}
+};
+
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function safeName(s){ return (String(s || '').replace(/[^A-Za-z0-9_.-]/g, '_').slice(0, 24)) || 'device'; }
+function normMac(s){
+  const m = String(s || '').replace(/[^0-9A-Fa-f]/g, '').toLowerCase();
+  return m.length === 12 ? m.match(/../g).join(':') : '';
+}
+function toast(msg, ms){
+  const d = document.createElement('div');
+  d.className = 'toast'; d.textContent = msg; document.body.appendChild(d);
+  setTimeout(()=>d.remove(), ms || 2600);
+}
+function fmtUptime(s){
+  s = Number(s || 0);
+  const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60);
+  if (d) return d + ' д ' + h + ' ч';
+  if (h) return h + ' ч ' + m + ' мин';
+  return m + ' мин';
+}
+function showLogin(){
+  $('app').classList.add('hidden'); $('login').classList.remove('hidden');
+}
+function showApp(){
+  $('login').classList.add('hidden'); $('app').classList.remove('hidden');
+  loadStatus(); loadDevices(); loadDetect(); loadProfiles();
+}
+async function api(params){
+  const q = new URLSearchParams(Object.assign({}, params, {token}));
+  const r = await fetch(API + '?' + q.toString(), {cache:'no-store'});
+  const j = await r.json();
+  if (!j.ok && (j.error === 'auth' || j.error === 'expired')) {
+    token = ''; localStorage.removeItem('vpn_token'); showLogin(); throw new Error('auth');
+  }
+  return j;
+}
+async function doLogin(){
+  const pin = $('pin').value.trim();
+  $('loginErr').textContent = '';
+  if (!pin) { $('loginErr').textContent = 'Введите PIN'; return; }
+  try {
+    const r = await fetch(API + '?action=login&pin=' + encodeURIComponent(pin), {cache:'no-store'});
+    const j = await r.json();
+    if (j.ok) {
+      token = j.token; localStorage.setItem('vpn_token', token);
+      $('pin').value = ''; showApp();
+    } else {
+      $('loginErr').textContent = 'Неверный PIN';
+    }
+  } catch(e) { $('loginErr').textContent = 'Нет связи с роутером'; }
+}
+async function logout(){
+  try { await api({action:'logout'}); } catch(e) {}
+  token = ''; localStorage.removeItem('vpn_token'); showLogin();
+}
+async function loadStatus(){
+  try {
+    const j = await api({action:'status'});
+    if (!j.ok) return;
+    $('stProfile').textContent = 'Профиль ' + j.profile;
+    $('stRemarks').textContent = j.remarks || '';
+    currentProfile = j.profile;
+    $('stTag').textContent = j.active_name ? ('Сервер: ' + j.active_name + (j.override ? ' · закреплён' : ' · авто')) : (j.tag ? ('Сервер: ' + j.tag) : 'Сервер: авто');
+    $('btnAuto').classList.toggle('hidden', !(j.tag || j.override));
+    $('stDot').className = 'dot' + (j.health ? ' on' : '');
+    $('stTun').textContent = j.health ? 'OK' : (j.tun === 'up' ? 'нет ответа' : 'выкл');
+    $('stTun').style.color = j.health ? 'var(--ok)' : 'var(--bad)';
+    $('stDev').textContent = j.devices_on + ' / ' + j.devices_total;
+    if (j.load1 != null) {
+      const cores = j.cores || 1;
+      const pct = Math.round(j.load1 / cores * 100);
+      $('stLoad').textContent = j.load1.toFixed(2);
+      $('stLoad').style.color = pct < 70 ? 'var(--ok)' : (pct < 100 ? 'var(--warn)' : 'var(--bad)');
+      $('stLoadSub').textContent = pct + '% от ' + cores + ' ядер';
+      const totalMb = Math.round((j.mem_total || 0) / 1024);
+      const availMb = Math.round((j.mem_avail || 0) / 1024);
+      const usedMb = Math.max(0, totalMb - availMb);
+      $('stMem').textContent = usedMb + ' / ' + totalMb + ' МБ';
+      $('stMem').style.color = availMb < 20 ? 'var(--warn)' : 'var(--text)';
+      $('stMemSub').textContent = 'свободно ' + availMb + ' МБ · Xray ' + Math.round((j.xray_rss || 0) / 1024) + ' МБ';
+    }
+    $('rtModel').textContent = j.model || '—';
+    $('rtFw').textContent = j.firmware || '—';
+    $('rtWan').textContent = j.wan_ip || '—';
+    $('rtUp').textContent = fmtUptime(j.uptime);
+    $('rtClients').textContent = (j.clients != null ? j.clients : '—');
+    $('rtXray').textContent = j.xray_version || '—';
+    const b = $('stBadge');
+    if (j.health) { b.textContent = 'VPN активен'; b.className = 'badge ok'; }
+    else if (j.state === 'up') { b.textContent = 'нет связи'; b.className = 'badge bad'; }
+    else { b.textContent = 'прямой интернет'; b.className = 'badge warn'; }
+  } catch(e) {}
+}
+async function loadDevices(){
+  try {
+    const j = await api({action:'devices'});
+    if (!j.ok) return;
+    if (!j.devices.length) { $('devList').innerHTML = '<div class="hint">Пока никого нет. Добавьте устройство ниже.</div>'; return; }
+    $('devList').innerHTML = j.devices.map(d => {
+      const on = d.state === 'on';
+      const mismatch = d.lease_ip && d.lease_ip !== d.ip;
+      return `<div class="row">
+        <div class="dot ${d.online?'on':''}"></div>
+        <div class="grow">
+          <div class="name">${esc(d.name)} <span class="badge ${on?'ok':'bad'}">${on?'VPN':'напрямую'}</span></div>
+          <div class="mono">${esc(d.ip)} · ${esc(d.mac)}${mismatch ? ' · сейчас '+esc(d.lease_ip) : ''}</div>
+          ${d.host ? `<div class="small muted">${esc(d.host)}</div>` : ''}
+        </div>
+        <label class="switch"><input type="checkbox" ${on?'checked':''} onchange="toggleDevice('${esc(d.ip)}', this.checked)"><span class="slider"></span></label>
+        <button class="danger" onclick="removeDevice('${esc(d.ip)}','${esc(d.name)}')">×</button>
+      </div>`;
+    }).join('');
+  } catch(e) {}
+}
+async function loadDetect(){
+  try {
+    const j = await api({action:'detect'});
+    if (!j.ok) return;
+    if (!j.devices.length) { $('detList').innerHTML = '<div class="hint">Новых устройств нет.</div>'; return; }
+    $('detList').innerHTML = j.devices.map(d => `<div class="row">
+      <div class="grow"><div class="name">${esc(d.host || 'Без имени')}</div><div class="mono">${esc(d.ip)} · ${esc(d.mac)}</div></div>
+      <button onclick="addDetected('${esc(d.ip)}','${esc(d.mac)}','${esc(d.host || 'device')}')">Добавить</button>
+    </div>`).join('');
+  } catch(e) {}
+}
+async function toggleDevice(ip, on){
+  if (busy) return; busy = true;
+  try {
+    const j = await api({action:'toggle', key:ip, state:on?'on':'off'});
+    if (!j.ok) toast('Не удалось переключить');
+    else toast(on ? 'VPN включён' : 'Устройство напрямую');
+    await loadDevices(); await loadStatus();
+  } catch(e) {} finally { busy = false; }
+}
+async function removeDevice(ip, name){
+  if (!confirm('Удалить ' + name + ' из VPN?')) return;
+  try {
+    const j = await api({action:'remove', key:ip});
+    if (j.ok) toast('Удалено'); else toast('Ошибка удаления');
+    await loadDevices(); await loadDetect(); await loadStatus();
+  } catch(e) {}
+}
+async function addDetected(ip, mac, name){
+  try {
+    const cleanMac = normMac(mac);
+    if (!cleanMac) { toast('Некорректный MAC'); return; }
+    const clean = safeName(name);
+    const j = await api({action:'add', ip, mac:cleanMac, name:clean});
+    if (j.ok) { toast('Добавлено в VPN'); await loadDevices(); await loadDetect(); await loadStatus(); }
+    else toast('Ошибка: ' + (j.error || ''));
+  } catch(e) {}
+}
+async function addManual(){
+  const ip = $('addIp').value.trim(), mac = normMac($('addMac').value.trim()), name = safeName($('addName').value.trim());
+  if (!ip || !mac) { toast('Нужны IP и корректный MAC (12 hex-цифр)'); return; }
+  try {
+    const j = await api({action:'add', ip, mac, name});
+    if (j.ok) { toast('Добавлено в VPN'); $('addIp').value=''; $('addMac').value=''; $('addName').value=''; await loadDevices(); await loadStatus(); }
+    else toast('Ошибка: ' + (j.error || ''));
+  } catch(e) {}
+}
+async function loadBlocks(){
+  try {
+    const j = await api({action:'blocks'});
+    if (!j.ok) return;
+    $('blockList').innerHTML = j.blocks.map(b => {
+      const m = BLOCK_META[b.service] || {name:b.service, desc:''};
+      const on = b.state === 'on';
+      return `<div class="row">
+        <div class="grow"><div class="name">${esc(m.name)} <span class="badge ${on?'bad':'ok'}">${on?'заблокирован':'разрешён'}</span></div><div class="small muted">${esc(m.desc)}</div></div>
+        <label class="switch"><input type="checkbox" ${on?'checked':''} onchange="toggleBlock('${esc(b.service)}', this.checked)"><span class="slider"></span></label>
+      </div>`;
+    }).join('');
+  } catch(e) {}
+}
+async function toggleBlock(service, on){
+  if (busy) return;
+  if (!on) {
+    const name = (BLOCK_META[service] && BLOCK_META[service].name) || service;
+    if (!confirm('Разрешить ' + name + ' для всех устройств?')) { await loadBlocks(); return; }
+  }
+  busy = true;
+  toast(on ? 'Блокирую…' : 'Разрешаю…', 5000);
+  try {
+    const j = await api({action:'block_set', service, state:on?'on':'off'});
+    if (!j.ok) toast('Не удалось: ' + (j.error || ''));
+    else toast(on ? 'Заблокировано для всех' : 'Разрешено для всех');
+    await loadBlocks();
+  } catch(e) {} finally { busy = false; }
+}
+async function loadProfiles(){
+  try {
+    const j = await api({action:'profiles'});
+    if (!j.ok) return;
+    $('profList').innerHTML = j.profiles.map(p => `<div class="row">
+      <div class="grow"><div class="name">${esc(p.remarks)}</div><div class="mono">Профиль ${p.index} · выходов: ${p.outbounds}</div></div>
+      ${p.active ? '<span class="badge ok">активен</span>' : `<button class="primary" onclick="switchProfile(${p.index})">Включить</button>`}
+      <button onclick="pingProfile(${p.index})">Пинг</button>
+    </div>`).join('');
+  } catch(e) {}
+}
+async function switchProfile(n, tag){
+  if (!n) return;
+  if (busy) { toast('Подожди, идёт переключение'); return; }
+  busy = true; toast(tag ? ('Выбираю сервер ' + tag + '…') : 'Переключаю профиль…', 8000);
+  try {
+    const params = {action:'switch', profile:n};
+    if (tag) params.tag = tag;
+    const j = await api(params);
+    if (j.ok) toast(tag ? 'Сервер выбран' : 'Профиль включён');
+    else {
+      const err = j.result === 'SWITCH_FAILED' ? 'сервер не отвечает, оставил прежний' : (j.result || j.error || '');
+      toast('Не удалось: ' + err, 5000);
+    }
+    await loadStatus(); await loadProfiles(); await loadDevices();
+  } catch(e) {} finally { busy = false; }
+}
+async function resetAuto(){
+  try {
+    const j = await api({action:'auto'});
+    if (j.ok) { toast('Авто-выбор включён'); await loadStatus(); return; }
+  } catch(e) {}
+  if (currentProfile) switchProfile(currentProfile);
+}
+async function restartVpn(){
+  if (busy) return;
+  busy = true; toast('Перезапускаю VPN…', 8000);
+  try {
+    const j = await api({action:'restart'});
+    if (j.ok) toast('VPN перезапущен'); else toast('Ошибка: ' + (j.result || ''));
+    await loadStatus(); await loadDevices();
+  } catch(e) {} finally { busy = false; }
+}
+async function pingProfile(n){
+  $('pingCard').style.display = 'block';
+  $('pingTitle').textContent = 'Пинг профиля ' + n;
+  $('pingList').innerHTML = '<div class="hint">Проверяю серверы…</div>';
+  try {
+    const j = await api({action:'ping', profile:n});
+    if (!j.ok) { $('pingList').innerHTML = '<div class="hint">Ошибка</div>'; return; }
+    $('pingList').innerHTML = j.servers.map(s => {
+      const cls = s.ping == null ? 'bad' : (s.ping < 60 ? 'good' : (s.ping < 120 ? 'mid' : 'bad'));
+      return `<div class="pingrow">
+        <div class="grow"><div>${esc(s.tag)}</div><div class="mono">${esc(s.address)}:${s.port} · ${esc(s.network)}</div></div>
+        <div class="ping ${cls}">${s.ping == null ? '—' : s.ping.toFixed(0)+' мс'}</div>
+        <span class="badge ${s.tcp?'ok':'bad'}">${s.tcp?'TCP OK':'TCP FAIL'}</span>
+        <button ${s.tcp?'':'disabled'} onclick="switchProfile(${j.profile},'${esc(s.tag)}')">Выбрать</button>
+      </div>`;
+    }).join('');
+  } catch(e) { $('pingList').innerHTML = '<div class="hint">Нет связи</div>'; }
+}
+function showTab(name){
+  ['devices','servers','add','blocks'].forEach(n => {
+    $('tab-' + n).classList.toggle('hidden', n !== name);
+    $('tabBtn-' + n).classList.toggle('active', n === name);
+  });
+  if (name === 'devices') { loadDevices(); loadDetect(); }
+  if (name === 'servers') loadProfiles();
+  if (name === 'blocks') loadBlocks();
+}
+document.addEventListener('DOMContentLoaded', () => {
+  if (token) showApp(); else showLogin();
+  $('pin').addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+  setInterval(() => { if (token && !busy) loadStatus(); }, 10000);
+  setInterval(() => { if (token && !busy && !$('tab-devices').classList.contains('hidden')) loadDevices(); }, 15000);
+});
+</script>
+</body>
+</html>

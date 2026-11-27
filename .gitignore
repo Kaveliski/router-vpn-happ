@@ -1,0 +1,28 @@
+# Generated real profiles — contain server credentials.
+build/
+profiles/
+*.names.json
+
+# Router secrets.
+router_key
+router_key.pub
+panel.pin
+devices.conf
+blocks.conf
+subscription*.json
+*.subscription.json
+all-vpn.txt
+
+# Local configs and logs.
+config.json
+vpn.log
+*.log
+*.pid
+
+# Windows junk.
+Thumbs.db
+desktop.ini
+*.lnk
+
+# PowerShell.
+*.ps1.bak
