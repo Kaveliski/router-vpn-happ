@@ -24,5 +24,8 @@ Thumbs.db
 desktop.ini
 *.lnk
 
+# Release archives (built assets, not source).
+*.zip
+
 # PowerShell.
 *.ps1.bak
