@@ -139,8 +139,9 @@ case "$action" in
     ;;
   devices)
     list=$(/etc/xray/devices.sh list 2>/dev/null)
+    dev_blocks=$(/etc/xray/block_services.sh dev_blocks 2>/dev/null)
     hdr
-    printf '%s\n' "$list" | $JQ -R -s '{ok:true,devices:(split("\n") | map(select(length>0) | split("|") | {ip:.[0],mac:.[1],name:.[2],state:.[3],online:(.[4]=="on"),host:.[5],lease_ip:.[6]}))}'
+    printf '%s\n' "$list" | $JQ -R -s --argjson db "$(printf '%s\n' "$dev_blocks" | $JQ -R -s 'split("\n") | map(select(length>0) | split("|") | {(.[0]): .[1]}) // {}')" '{ok:true,devices:(split("\n") | map(select(length>0) | split("|") | {ip:.[0],mac:.[1],name:.[2],state:.[3],online:(.[4]=="on"),host:.[5],lease_ip:.[6],blocked:($db[.[0]]//"off")}))}'
     ;;
   detect)
     list=$(/etc/xray/devices.sh detect 2>/dev/null)
@@ -220,6 +221,18 @@ case "$action" in
     case "$state" in on|off) ;; *) err_json "bad_state"; exit 0;; esac
     res=$(/etc/xray/block_services.sh set "$svc" "$state" 2>&1)
     case "$res" in OK*) ok_json;; *) err_json "block_failed";; esac
+    ;;
+  block_device)
+    ip=$(get ip); state=$(get state)
+    valid_ip "$ip" || { err_json "bad_ip"; exit 0; }
+    case "$state" in on|off) ;; *) err_json "bad_state"; exit 0;; esac
+    res=$(/etc/xray/block_services.sh block_device "$ip" "$state" 2>&1)
+    case "$res" in OK*) ok_json;; *) err_json "device_block_failed";; esac
+    ;;
+  dev_blocks)
+    list=$(/etc/xray/block_services.sh dev_blocks 2>/dev/null)
+    hdr
+    printf '%s\n' "$list" | $JQ -R -s '{ok:true,blocks:(split("\n") | map(select(length>0) | split("|") | {ip:.[0],state:.[1]}))}'
     ;;
   logout)
     rm -f "$TOKEN_FILE"

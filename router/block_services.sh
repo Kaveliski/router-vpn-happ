@@ -6,6 +6,8 @@ DNS=/etc/dnsmasq.conf
 LOG=/etc/xray/vpn.log
 CHAIN=SVC_BLOCK
 CHAIN6=SVC_BLOCK6
+DEV_CHAIN=DEV_BLOCK
+DEV_CONF=/etc/xray/device_blocks.conf
 SERVICES="minecraft youtube tiktok instagram telegram"
 
 log() { echo "$(date '+%F %T') $*" >> "$LOG"; }
@@ -33,6 +35,79 @@ any_on() {
     [ "$(svc_state "$s")" = "on" ] && return 0
   done
   return 1
+}
+
+dev_state() {
+  ip="$1"
+  [ -f "$DEV_CONF" ] || { echo off; return; }
+  v=$(awk -v s="$ip" '$1==s {print $2; exit}' "$DEV_CONF" 2>/dev/null)
+  [ "$v" = "on" ] && echo on || echo off
+}
+
+dev_add() {
+  ip="$1"; state="$2"
+  [ -n "$ip" ] || return 1
+  case "$state" in on|off) ;; *) return 1 ;; esac
+  [ -f "$DEV_CONF" ] || touch "$DEV_CONF"
+  tmp=/tmp/dev_blocks.$$
+  awk -v ip="$ip" -v st="$state" '
+    BEGIN{done=0}
+    $1==ip {print ip, st; done=1; next}
+    {print}
+    END{if(!done) print ip, st}
+  ' "$DEV_CONF" > "$tmp" && mv "$tmp" "$DEV_CONF"
+  chmod 600 "$DEV_CONF"
+}
+
+dev_remove() {
+  ip="$1"
+  [ -f "$DEV_CONF" ] || return 0
+  tmp=/tmp/dev_blocks.$$
+  awk -v ip="$ip" '$1!=ip' "$DEV_CONF" > "$tmp" && mv "$tmp" "$DEV_CONF"
+  chmod 600 "$DEV_CONF"
+}
+
+build_devblocks() {
+  iptables -N "$DEV_CHAIN" 2>/dev/null
+  iptables -F "$DEV_CHAIN" 2>/dev/null
+  [ -f "$DEV_CONF" ] || return 0
+  while read -r ip st; do
+    [ -z "$ip" ] && continue
+    case "$ip" in \#*) continue ;; esac
+    [ "$st" = "on" ] || continue
+    case "$ip" in
+      *[!0-9.]*) continue ;;
+    esac
+    iptables -A "$DEV_CHAIN" -s "$ip" -j DROP 2>/dev/null
+  done < "$DEV_CONF"
+  ip6tables -N "${DEV_CHAIN}6" 2>/dev/null
+  ip6tables -F "${DEV_CHAIN}6" 2>/dev/null
+}
+
+apply_devblocks() {
+  build_devblocks
+  while iptables -D FORWARD -j "$DEV_CHAIN" 2>/dev/null; do :; done
+  iptables -I FORWARD 1 -j "$DEV_CHAIN" 2>/dev/null
+  while ip6tables -D FORWARD -j "${DEV_CHAIN}6" 2>/dev/null; do :; done
+  ip6tables -I FORWARD 1 -j "${DEV_CHAIN}6" 2>/dev/null
+}
+
+remove_devblocks() {
+  while iptables -D FORWARD -j "$DEV_CHAIN" 2>/dev/null; do :; done
+  while iptables -F "$DEV_CHAIN" 2>/dev/null; do :; done
+  while iptables -X "$DEV_CHAIN" 2>/dev/null; do :; done
+  while ip6tables -D FORWARD -j "${DEV_CHAIN}6" 2>/dev/null; do :; done
+  while ip6tables -F "${DEV_CHAIN}6" 2>/dev/null; do :; done
+  while ip6tables -X "${DEV_CHAIN}6" 2>/dev/null; do :; done
+}
+
+dev_list() {
+  [ -f "$DEV_CONF" ] || return 0
+  while read -r ip st; do
+    [ -z "$ip" ] && continue
+    case "$ip" in \#*) continue ;; esac
+    echo "$ip|$st"
+  done < "$DEV_CONF"
 }
 
 domains_for() {
@@ -146,6 +221,7 @@ apply_all() {
   ensure_conf
   build_v4
   build_v6
+  apply_devblocks
   if any_on; then
     jump_first "$CHAIN" iptables
     jump_first "$CHAIN6" ip6tables
@@ -163,6 +239,7 @@ apply_all() {
 
 ensure_all() {
   ensure_conf
+  apply_devblocks
   if any_on; then
     iptables -N "$CHAIN" 2>/dev/null
     ip6tables -N "$CHAIN6" 2>/dev/null
@@ -215,6 +292,19 @@ case "$1" in
     chmod 600 "$CONF"
     apply_all
     echo OK
+    ;;
+  block_device)
+    ip="$2"; state="$3"
+    valid_ip() { echo "$1" | grep -Eq '^([0-9]{1,3}\.){3}[0-9]{1,3}$'; }
+    valid_ip "$ip" || { echo BAD_IP; exit 1; }
+    case "$state" in on|off) ;; *) echo BAD_STATE; exit 1 ;; esac
+    dev_add "$ip" "$state"
+    apply_devblocks
+    log "DEV_BLOCK $ip $state"
+    echo OK
+    ;;
+  dev_blocks)
+    dev_list
     ;;
   *)
     echo "usage: $0 apply|ensure|status|set SERVICE on|off"
