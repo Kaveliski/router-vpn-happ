@@ -27,5 +27,10 @@ desktop.ini
 # Release archives (built assets, not source).
 *.zip
 
+# Built executables (except the official unified release artifact tracked explicitly).
+control/*.exe
+install/*.exe
+manage/*.exe
+
 # PowerShell.
 *.ps1.bak
