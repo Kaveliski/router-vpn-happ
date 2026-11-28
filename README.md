@@ -1,3 +1,35 @@
+# ⚠️ ВАЖНОЕ ПРЕДУПРЕЖДЕНИЕ / IMPORTANT DISCLAIMER
+
+Все программное обеспечение, опубликованное в этом репозитории на GitHub, предоставляется **«как есть» (AS IS)** и распространяется на **ваш страх и риск**.
+
+Автор **НЕ несет ответственности** за:
+- поломку роутера, потерю интернета, удаление данных или конфигурации;
+- некорректную работу скриптов, баги, уязвимости или последствия их использования;
+- любой ущерб, причиненный оборудованию, ПО или third-сторонним сервисам.
+
+Вы обязаны самостоятельно проверить код перед использованием.
+Все ошибки, баги и предложения по улучшению сообщайте в канал **#bug-reports** нашего Discord-сервера:
+https://discord.gg/FNbhdE6c3Y
+
+Используя ПО, вы подтверждаете, что понимаете и принимаете эти условия.
+
+---
+
+All software published in this GitHub repository is provided **"as is" (AS IS)** and is used at **your own risk**.
+
+The author is **NOT responsible** for:
+- router damage, internet loss, data or configuration deletion;
+- incorrect script operation, bugs, vulnerabilities or consequences of their use;
+- any damage caused to equipment, software or third-party services.
+
+You are obliged to independently verify the code before use.
+Report all bugs, errors and improvement suggestions in the **#bug-reports** channel of our Discord server:
+https://discord.gg/FNbhdE6c3Y
+
+By using the Software, you confirm that you understand and accept these terms.
+
+---
+
 # Удобный Wi-Fi роутер / Easy Wi-Fi Router
 
 Open-source VPN framework for OpenWrt routers. Import **все** серверы из подписки HAPP, держите туннель живым и переключайте серверы автоматически при росте пинга или падении скорости — без перезапуска Xray и без разрыва соединений.
@@ -7,6 +39,14 @@ Open-source VPN framework for OpenWrt routers. Import **все** серверы 
 ---
 
 ## 📋 История изменений / Changelog
+
+### v1.2.0 — Приложения .exe и Discord-бот
+- **Новое:** Установщик VPN (`install/RouterVPN-Installer.ps1`) — компилируется в один .exe через PS2EXE
+- **Новое:** Менеджер роутера (`manage/RouterVPN-Manager.ps1`) — постоянное управление без сайта
+- **Новое:** Управление подключением (`control/RouterVPN-Control.ps1`) — быстрое включение/выключение интернета и VPN
+- **Новое:** Discord-бот (`discord-bot/bot.py`) — приём багов (`!bug`), ошибок (`!error`) и предложений (`!suggest`)
+- **Новое:** Обязательное согласие с отказом от ответственности перед запуском установщика
+- **Обновлён:** README с дисклеймером об отсутствии ответственности автора
 
 ### v1.1.0 — Полная блокировка интернета для устройств
 - **Новое:** Полное отключение интернета для любого устройства (`block_device`) — не только отказ от VPN, а полная блокировка через iptables DROP
