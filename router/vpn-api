@@ -141,7 +141,7 @@ case "$action" in
     list=$(/etc/xray/devices.sh list 2>/dev/null)
     dev_blocks=$(/etc/xray/block_services.sh dev_blocks 2>/dev/null)
     hdr
-    printf '%s\n' "$list" | $JQ -R -s --argjson db "$(printf '%s\n' "$dev_blocks" | $JQ -R -s 'split("\n") | map(select(length>0) | split("|") | {(.[0]): .[1]}) // {}')" '{ok:true,devices:(split("\n") | map(select(length>0) | split("|") | {ip:.[0],mac:.[1],name:.[2],state:.[3],online:(.[4]=="on"),host:.[5],lease_ip:.[6],blocked:($db[.[0]]//"off")}))}'
+    printf '%s\n' "$list" | $JQ -R -s --argjson db "$(printf '%s\n' "$dev_blocks" | $JQ -R -s 'split("\n") | map(select(length>0) | split("|") | {(.[0]): .[1]}) | add // {}')" '{ok:true,devices:(split("\n") | map(select(length>0) | split("|") | {ip:.[0],mac:.[1],name:.[2],state:.[3],online:(.[4]=="on"),host:.[5],lease_ip:.[6],blocked:($db[.[0]]//"off")}))}'
     ;;
   detect)
     list=$(/etc/xray/devices.sh detect 2>/dev/null)

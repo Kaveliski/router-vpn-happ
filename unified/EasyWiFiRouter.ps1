@@ -54,19 +54,22 @@ function Write-ErrorLog([string]$Message) {
         $desktop = [Environment]::GetFolderPath('Desktop')
         if ([string]::IsNullOrWhiteSpace($desktop)) { $desktop = $env:USERPROFILE }
         $path = Join-Path $desktop ("easy-wifi-router-error-" + (Get-Date -Format 'yyyyMMdd-HHmmss') + ".log")
+        $logText = (($script:LogLines | ForEach-Object { Sanitize ([string]$_) }) -join "`r`n")
+        $lastOut = $script:LastOutput
+        if ($lastOut -is [System.Array]) { $lastOut = ($lastOut | ForEach-Object { [string]$_ }) -join "`r`n" }
         $body = @(
             'Easy Wi-Fi Router error log',
             'Time: ' + (Get-Date -Format 'yyyy-MM-dd HH:mm:ss'),
             'Version: ' + $script:Version,
             '',
             'Error:',
-            (Sanitize $Message),
+            (Sanitize ([string]$Message)),
             '',
             'Log:',
-            ($script:LogLines | ForEach-Object { Sanitize $_ }),
+            $logText,
             '',
             'Last output:',
-            (Sanitize $script:LastOutput),
+            (Sanitize ([string]$lastOut)),
             '',
             'No password, UUID, private key, PIN, or subscription URL should be present.'
         ) -join "`r`n"
@@ -111,6 +114,30 @@ function Ensure-SshTools {
     $script:Pscp = Join-Path $dir 'pscp.exe'
 }
 
+function Test-SshHostKeyError([string]$Text) {
+    if (-not $Text) { return $false }
+    return ($Text -match 'host key is not cached|The server''s host key is not cached|Cannot confirm a host key|Store key in cache|key fingerprint is')
+}
+
+function Invoke-PlinkCommand([string]$Command, [switch]$AllowFail) {
+    Ensure-SshTools
+    $target = "$($script:User)@$($script:Router)"
+    $baseArgs = @('-ssh','-batch','-no-antispoof','-P','22','-pw',$script:Password,$target,$Command)
+    $out = & $script:Plink @baseArgs 2>&1
+    $code = $LASTEXITCODE
+    $text = (($out | ForEach-Object { [string]$_ }) -join "`n").Trim()
+    if ($code -ne 0 -and (Test-SshHostKeyError $text)) {
+        Add-Log 'SSH host key не кэширован — подтверждаю ключ роутера...'
+        $acceptArgs = @('-ssh','-no-antispoof','-P','22','-pw',$script:Password,$target,$Command)
+        $out2 = "y`n" | & $script:Plink @acceptArgs 2>&1
+        $code = $LASTEXITCODE
+        $text = (($out2 | ForEach-Object { [string]$_ }) -join "`n").Trim()
+    }
+    $script:LastOutput = $text
+    if ($code -ne 0 -and -not $AllowFail) { throw "Remote command failed ($code):`n" + (Sanitize $text) }
+    return $text
+}
+
 function Get-RouterCreds([bool]$RequireConnect=$true) {
     $gw = Get-DefaultGateway
     $dlg = New-Object System.Windows.Forms.Form
@@ -132,23 +159,15 @@ function Get-RouterCreds([bool]$RequireConnect=$true) {
         Ensure-SshTools
         if (-not (Test-TcpPort -HostName $script:Router -Port 22)) { throw "SSH порт 22 недоступен на $($script:Router)." }
         Add-Log "Подключение к $($script:Router)..."
-        $out = & $script:Plink -ssh -batch -no-antispoof -pw $script:Password "$($script:User)@$($script:Router)" 'echo CONNECTED' 2>&1
-        $script:LastOutput = ($out | Out-String)
-        if ($script:LastOutput -notmatch 'CONNECTED') { throw "SSH подключение не удалось.`n" + (Sanitize $script:LastOutput) }
+        $outText = Invoke-PlinkCommand 'echo CONNECTED'
+        if ($outText -notmatch 'CONNECTED') { throw "SSH подключение не удалось.`n" + (Sanitize $outText) }
         Add-Log 'SSH подключение установлено.'
     }
     return $true
 }
 
 function Invoke-Remote([string]$Command, [switch]$AllowFail) {
-    Ensure-SshTools
-    $args = @('-ssh','-batch','-no-antispoof','-pw',$script:Password,"$($script:User)@$($script:Router)",$Command)
-    $out = & $script:Plink @args 2>&1
-    $code = $LASTEXITCODE
-    $text = ($out | Out-String).Trim()
-    $script:LastOutput = $text
-    if ($code -ne 0 -and -not $AllowFail) { throw "Remote command failed ($code):`n" + (Sanitize $text) }
-    return $text
+    return Invoke-PlinkCommand -Command $Command -AllowFail:$AllowFail
 }
 
 function Send-RemoteFile([string]$Local, [string]$Remote) {

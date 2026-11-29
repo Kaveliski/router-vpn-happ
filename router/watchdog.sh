@@ -4,6 +4,7 @@ LOG=/etc/xray/vpn.log
 PIDFILE=/etc/xray/watchdog.pid
 LOCK=/tmp/watchdog.lock
 FAILS=0
+LAST_CONF=""
 
 log() { echo "$(date '+%F %T') $*" >> "$LOG"; }
 
@@ -45,14 +46,18 @@ while true; do
       log "DISABLED_ALL_DIRECT"
     fi
     FAILS=0
-    sleep 5
+    sleep 10
     continue
   fi
   if tun_ok; then
     FAILS=0
     had=$(ip rule show | grep -c "lookup vpn_ps5")
-    /etc/xray/apply_devices.sh >/dev/null 2>&1
-    [ "$had" -eq 0 ] && log "VPN_DEVICES_ON"
+    conf_sum=$(md5sum /etc/xray/devices.conf 2>/dev/null | awk '{print $1}')
+    if [ "$had" -eq 0 ] || [ "$conf_sum" != "$LAST_CONF" ]; then
+      /etc/xray/apply_devices.sh >/dev/null 2>&1
+      LAST_CONF="$conf_sum"
+      [ "$had" -eq 0 ] && log "VPN_DEVICES_ON"
+    fi
   else
     FAILS=$((FAILS+1))
     log "TUN_FAIL fails=$FAILS"
@@ -84,5 +89,5 @@ while true; do
       log "ACCESS_LOG_ROTATED"
     fi
   fi
-  sleep 5
+  sleep 10
 done
